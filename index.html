@@ -111,11 +111,12 @@ input[type=text],input[type=date],textarea,select{font:inherit;width:100%;min-he
 <script src="jspdf.umd.min.js"></script><script src="tesseract.min.js" defer></script>
 <script>{
 /* CONFIGURACIÓN: obras y proveedores se cambian aquí */
-const VER='0.3 beta',AVISO=1;
-const OBRAS={GIR:'Girona',ALI:'Alicante'};
+const VER='0.4 beta',AVISO=1;
+const OBRAS={GIR:'Girona',ALI:'Alicante',KAS:'Kasa'};
 const PROV={
  GIR:['CEMEX','KAIROS','INNOVAR','ADRIANO DIAZ','CIO','SUMATEC','MAPEI','TOXEMENT','DOTACIONES','OBRAS Y DISENOS','TORNITOLIMA','CREA IMAGEN'],
- ALI:['CEMEX','AGREGADOS NAC','ARENAS Y GRAVAS','LA CAIMA','PROFORCA','TREFIACEROS','DIACO','KAIROS','INNOVAR','ADRIANO DIAZ','CIO','OBRAS Y DISENOS','FERRE EXPO','LA COMUNA','PSI','COTRAUTOL','SIMEX','DOTACIONES','AVENDANO','COENEQ']};
+ ALI:['CEMEX','AGREGADOS NAC','ARENAS Y GRAVAS','LA CAIMA','PROFORCA','TREFIACEROS','DIACO','KAIROS','INNOVAR','ADRIANO DIAZ','CIO','OBRAS Y DISENOS','FERRE EXPO','LA COMUNA','PSI','COTRAUTOL','SIMEX','DOTACIONES','AVENDANO','COENEQ'],
+ KAS:['DIACO','CEMEX','FUSION FERRETERA','KAIROS','MADERAS PARRA','MEGADOTACIONES','EMPRENDA','HIDRAELEC','CONCRELAB']};
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const limpio=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 .-]/g,' ').replace(/\s+/g,' ').trim().replace(/^[. -]+|[. -]+$/g,'');
 const dos=n=>String(n).padStart(2,'0'),fecha=t=>{const d=new Date(t);return `${dos(d.getDate())}/${dos(d.getMonth()+1)}/${d.getFullYear()}  ${dos(d.getHours())}:${dos(d.getMinutes())}`};
@@ -164,7 +165,7 @@ async function procesar(file){
 async function girar(p){const i=new Image();i.src=p.url;await i.decode();const c=document.createElement('canvas');c.width=p.h;c.height=p.w;const x=c.getContext('2d');x.translate(p.h,0);x.rotate(Math.PI/2);x.drawImage(i,0,0);return{...p,url:c.toDataURL('image/jpeg',.85),w:p.h,h:p.w}}
 
 /* Lectura en el teléfono: sugiere, nunca envía la foto a otro lado */
-const ALIAS={'AGREGADOS NAC':['AGREGADOS NACIONALES'],CIO:['COMERCIAL INVERSORA'],DOTACIONES:['DOTACIONES Y SEGURIDAD'],AVENDANO:['AVENDANO','TALLER EL IMPERIO'],COTRAUTOL:['COTRAUTOL','TRANSPORTADORES DE SERVICIO URBANO'],'OBRAS Y DISENOS':['OBRAS Y DISENOS'],'FERRE EXPO':['FERRE EXPO','FERREEXPO'],PSI:['PSI SAS','PSI S A S'],INNOVAR:['GRUPO INNOVAR','INNOVAR COLOMBIA']};
+const ALIAS={'FUSION FERRETERA':['FUSION FERRETERA','DEPOSITO FUSION'],'MADERAS PARRA':['DISTRIBUIDORA DE MADERA'],'AGREGADOS NAC':['AGREGADOS NACIONALES'],CIO:['COMERCIAL INVERSORA'],DOTACIONES:['DOTACIONES Y SEGURIDAD'],AVENDANO:['AVENDANO','TALLER EL IMPERIO'],COTRAUTOL:['COTRAUTOL','TRANSPORTADORES DE SERVICIO URBANO'],'OBRAS Y DISENOS':['OBRAS Y DISENOS'],'FERRE EXPO':['FERRE EXPO','FERREEXPO'],PSI:['PSI SAS','PSI S A S'],INNOVAR:['GRUPO INNOVAR','INNOVAR COLOMBIA']};
 let ocr=null;const motor=()=>ocr??=(async()=>{const u=new URL('./',location.href).href;return Tesseract.createWorker('spa',1,{workerPath:u+'worker.min.js',corePath:u+'tesseract-core-simd-lstm.js',langPath:u.slice(0,-1),workerBlobURL:false})})().catch(e=>{ocr=null;throw e});
 /* "NUMERO:54.725" son dos palabras: rótulo y número, cada una con su recuadro */
 const partes=w=>{const m=w.text.match(/^(.*?[A-Za-zÁÉÍÓÚÑ.°º]{2,}[:#=.]+)(\d.*)$/);if(!m)return[w];const q=w.bbox,c=q.x0+(q.x1-q.x0)*m[1].length/w.text.length;return[{...w,text:m[1],bbox:{...q,x1:c}},{...w,text:m[2],bbox:{...q,x0:c}}]};
@@ -175,7 +176,7 @@ function interpreta(d){const T=limpio(d.text.replace(/\n/g,' ')),P={};for(const 
  const W=d.words.flatMap(w=>partes(w)).map(w=>({t:nu(limpio(w.text)),k:/\d[,:]\d/.test(w.text),x:w.bbox.x0,X:w.bbox.x1,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0,c:w.confidence,b:w.bbox})).filter(w=>w.t);
  const N=W.filter(w=>!w.k&&/\d{3,}/.test(w.t)&&/^[A-Z]{0,5}[- ]?\d[\d-]{2,14}$/.test(w.t)&&w.c>35&&!/^\d{1,2}[-.]\d{1,2}[-.]\d{2,4}$/.test(w.t)&&!/^(19|20)\d\d$/.test(w.t)&&!/(ENE|JAN|FEB|MAR|ABR|APR|MAY|JUN|JUL|AGO|AUG|SEP|OCT|NOV|DIC|DEC)-?\d/.test(w.t)),C={},OC=[];
  const nit=n=>W.some(l=>/^(NIT|TEL|CEL|CC|CP|RUT)$/.test(l.t)&&Math.abs(l.y-n.y)<n.h&&n.x>l.x&&n.x-l.X<n.h*6);
- for(const l of W){const e=/^(REMISION|REMISIONES|FOLIO|REM|TIQUETE|RECIBO|VALE|FACTURAR)$/.test(l.t)?3:/^(NO|N|NRO|NUMERO|NUM)$/.test(l.t)?1:0,o=/^(OC|ORDEN|COMPRA)$/.test(l.t);if(!e&&!o)continue;
+ for(const l of W){const e=/(^| )(REMISION|REMISIONES|FOLIO|REM|TIQUETE|RECIBO|VALE|FACTURAR)( |$)/.test(l.t)?3:/^(NO|N|NRO|NUMERO|NUM)$/.test(l.t)?1:0,o=/^(OC|ORDEN|COMPRA)$/.test(l.t);if(!e&&!o)continue;
   for(const n of N){if(nit(n))continue;const der=Math.abs(n.y-l.y)<Math.max(l.h,n.h)&&n.x>l.x&&n.x-l.X<l.h*18,ab=n.y>l.y&&n.y-l.y<l.h*5&&n.x<l.X+l.h*3&&n.X>l.x-l.h*3;if(!der&&!ab)continue;
    if(o){if(/^10\d{6}$/.test(n.t))OC.push(n.t);continue}C[n.t]??={p:0,b:n.b};C[n.t].p+=e*(der?1.2:1)+n.c/200;C[n.t].e=Math.max(C[n.t].e||0,e)}}
  const fu=Object.values(C).some(o=>o.e===3);
@@ -198,7 +199,7 @@ async function pasadas(w,p){const V={},OC={},R={prov:'',oc:''};let g=0;const una
  const mejor=()=>Object.entries(V).filter(x=>x[1].e===3||!Object.values(V).some(o=>o.e===3)).sort((a,b)=>b[1].n-a[1].n||b[0].length-a[0].length),listo=()=>(mejor()[0]?.[1].n||0)>1.8;
  g=incl(await una(p));const rot=Math.abs(g)>.008;
  for(const[l,o]of[[1500,1],[1800,1],[2100,0]])if(!listo())await una(await copia(l>1800?alta.get(p)||p:p,rot?-g:0,l,o));
- const M=mejor().filter(([v,o])=>o.n>1.8||o.e===3&&v.replace(/\D/g,'').length>4); // lo dudoso no se ofrece
+ const M=mejor().filter(([v,o])=>o.e===3&&(o.n>1.8||v.replace(/\D/g,'').length>4)); // lo dudoso no se ofrece
  R.nums=M.slice(0,M[0]?.[1].n>1.8&&!(M[1]?.[1].n>1.8)?1:3).map(([v,o])=>({v,img:o.img}));R.oc=Object.keys(OC).find(k=>OC[k]>1&&Object.keys(OC).length===1)||'';R.V=V;R.g=g;return R}
 async function leer_foto(q,p){const di=m=>{if(b===q)$('f-lee').textContent=m};if(typeof Tesseract==='undefined')return;di('Leyendo la foto. Puede seguir llenando los datos.');
  try{const w=await motor(),r=await tope(pasadas(w,p),60);q.nums=r.nums;if(b!==q||!q.pag.includes(p))return;
@@ -251,7 +252,7 @@ function pdf(r){const d=new jspdf.jsPDF({unit:'pt',format:'letter',compress:true
    const f=(x,y,w,l,v,z=10.5)=>{v=v||'-';tx(l,x,y,7.5,0,G);tx(v,x,y+11.5,cabe(v,w,z),1,K)},a=X+154,b=X+286,e=X+420;
    f(a,Y+18,126,'Proveedor',r.prov+(r.nuevo?' (nuevo)':''));f(b,Y+18,128,'Remisión',r.sin?r.num+' (sin número)':r.num+(r.nolee?' (ingresado manual)':''));f(e,Y+18,112,'Entrada',r.ent);
    f(a,Y+44,126,'Orden de compra',r.oc);f(b,Y+44,128,'Registró',r.quien);f(e,Y+44,112,'Obra',r.obra+' - '+OBRAS[r.obra]);
-   f(a,Y+70,126,'Teléfono',r.tel,9);f(b,Y+70,128,'Ubicación',r.ubi,9);f(e,Y+70,112,'Fecha de recibido',corta(r.rec||dia(r.t)));
+   f(a,Y+70,126,'Teléfono',r.tel,9);const xy=(r.ubi.match(/^(-?\d+\.\d+), (-?\d+\.\d+)/)||[]).slice(1);f(b,Y+70,128,xy.length?'Ubicación (toque para ver el mapa)':'Ubicación',r.ubi,9);if(xy.length){d.setDrawColor(...A);d.setLineWidth(.6);d.line(b,Y+83.5,b+Math.min(128,d.getTextWidth(r.ubi)),Y+83.5);d.link(b,Y+62,128,24,{url:'https://www.google.com/maps?q='+xy.join(',')})}f(e,Y+70,112,'Fecha de recibido',corta(r.rec||dia(r.t)));
    tx('Observaciones',a,Y+96,7.5,0,G);d.setFont('helvetica','bold');d.setFontSize(8);const O=d.splitTextToSize(r.obs||'-',316);tx(O[0],a+54,Y+96,8,1,K);if(O[1])tx(O[1],a+54,Y+106,8,1,K);if(O[2])tx(O[2],a+54,Y+115,8,1,K)}
   tx('Archivo: '+r.nom,36,778,6.5,0,G);tx(r.pag.length>1?`Hoja ${i+1} de ${r.pag.length}`:'',306,778,6.5,0,G,{align:'center'});tx('App elaborada por: Camilo Plata',576,778,6.5,0,G,{align:'right'})});
  return d.output('blob')}
@@ -260,7 +261,7 @@ function pdf(r){const d=new jspdf.jsPDF({unit:'pt',format:'letter',compress:true
 async function previa(r){const c=$('prev'),k=1.6,v=document.createElement('canvas');v.width=612*k;v.height=792*k;const x=v.getContext('2d');x.scale(k,k);x.fillStyle='#fff';x.fillRect(0,0,612,792);const p=r.pag[0],i=new Image();i.src=p.url;await i.decode();const s=Math.min(540/p.w,612/p.h),w=p.w*s,h=p.h*s;x.drawImage(i,(612-w)/2,18,w,h);
  x.strokeStyle=x.fillStyle='#1f3f8f';x.lineWidth=2;x.strokeRect(36,642,540,122);x.lineWidth=.7;x.strokeRect(40,646,532,114);x.beginPath();x.moveTo(178,646);x.lineTo(178,760);x.stroke();x.textAlign='center';const T=(t,X,Y,z,m)=>{x.font=`700 ${z}px Arial`;x.fillText(t,X,Y,m)};T('REGISTRADO',109,676,18);T('OBRA '+OBRAS[r.obra].toUpperCase(),109,693,12,126);T(fecha(r.t),109,716,11);T(r.nc?'CORRECCIÓN '+r.nc+' - VERSIÓN BETA':'VERSIÓN BETA',109,736,7.5);
  x.textAlign='left';const f=(X,Y,m,l,t)=>{x.fillStyle='#5f5f5f';x.font='7.5px Arial';x.fillText(l,X,Y);x.fillStyle='#1a1a1a';T(t||'-',X,Y+11.5,10.5,m)};
- f(190,660,126,'Proveedor',r.prov+(r.nuevo?' (nuevo)':''));f(322,660,128,'Remisión',r.sin?r.num+' (sin número)':r.num+(r.nolee?' (ingresado manual)':''));f(456,660,112,'Entrada',r.ent);f(190,686,126,'Orden de compra',r.oc);f(322,686,128,'Registró',r.quien);f(456,686,112,'Obra',r.obra+' - '+OBRAS[r.obra]);f(190,712,126,'Teléfono',r.tel);f(322,712,128,'Ubicación',r.ubi);f(456,712,112,'Fecha de recibido',corta(r.rec||dia(r.t)));f(190,738,378,'Observaciones',r.obs);c.src=v.toDataURL('image/jpeg',.85)}
+ f(190,660,126,'Proveedor',r.prov+(r.nuevo?' (nuevo)':''));f(322,660,128,'Remisión',r.sin?r.num+' (sin número)':r.num+(r.nolee?' (ingresado manual)':''));f(456,660,112,'Entrada',r.ent);f(190,686,126,'Orden de compra',r.oc);f(322,686,128,'Registró',r.quien);f(456,686,112,'Obra',r.obra+' - '+OBRAS[r.obra]);f(190,712,126,'Teléfono',r.tel);f(322,712,128,/^-?\d/.test(r.ubi)?'Ubicación (toque para ver el mapa)':'Ubicación',r.ubi);f(456,712,112,'Fecha de recibido',corta(r.rec||dia(r.t)));f(190,738,378,'Observaciones',r.obs);c.src=v.toDataURL('image/jpeg',.85)}
 
 /* Resultado y envío */
 $('b-ayu').onclick=()=>{$('s-ayu').hidden=!$('s-ayu').hidden};$('b-teams').onclick=()=>{location.href='msteams://'};
