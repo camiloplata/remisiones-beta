@@ -25,6 +25,7 @@ input[type=text],textarea,select{font:inherit;width:100%;min-height:50px;padding
 .err{color:var(--mal);font-weight:700}.caja{background:var(--soft);border-radius:8px;padding:14px 16px;margin:14px 0}.caja ol{padding-left:22px;margin:0 0 12px}.caja li{margin-bottom:8px}
 .nar{background:var(--nar);color:#14203f}
 #fotos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}#fotos figure{margin:0}#fotos img{width:100%;height:190px;object-fit:contain;background:var(--soft);border-radius:8px;display:block}#fotos .f{margin-top:6px;gap:6px}
+#leidos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}#leidos button{min-height:44px;font-size:17px;padding:6px 14px;background:var(--nar);border-color:var(--nar);color:#14203f}#leidos small{width:100%;color:var(--mut)}#leidos small.err{color:var(--mal)}.rec{width:100%;background:var(--soft);border-radius:8px;padding:10px}.rec img{display:block;max-width:100%;max-height:74px;border-radius:4px;margin-bottom:8px}.rec div{display:flex;flex-wrap:wrap;gap:8px}
 #chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#chips button{min-height:44px;font-size:15px;padding:6px 12px;border-width:1px;font-weight:600}#chips button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
 .it{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:12px 0}.it b{display:block;overflow-wrap:anywhere}.it small{color:var(--mut)}
 #prev{width:100%;border:1px solid var(--line);border-radius:8px;display:block;background:#fff}
@@ -67,10 +68,12 @@ input[type=text],textarea,select{font:inherit;width:100%;min-height:50px;padding
 <h1 id="f-tit">Nueva remisión</h1>
 <p>Tome la foto de la remisión ya firmada, de frente y con buena luz.</p>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
-<button class="w" id="b-foto">Tomar foto</button>
+<input type="file" id="gal" accept="image/*" hidden>
+<div class="f"><button id="b-foto">Tomar foto</button><button id="b-gal">Usar foto guardada</button></div>
 <p class="err" id="f-foto" role="status" style="margin-top:10px"></p><div id="fotos"></div>
+<p id="f-lee" role="status" style="color:var(--mut);margin:0"></p>
 <label class="t" for="f-prov">Proveedor</label><input type="text" id="f-prov" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="Busque o escriba"><div id="chips"></div>
-<label class="t" for="f-num">Número de remisión</label><input type="text" id="f-num" maxlength="24" autocomplete="off" autocapitalize="characters">
+<label class="t" for="f-num">Número de remisión</label><input type="text" id="f-num" maxlength="24" autocomplete="off" autocapitalize="characters"><div id="leidos"></div>
 <label class="chk" style="padding-bottom:0"><input type="checkbox" id="f-nolee"><span>No se lee en el documento, lo escribí a mano</span></label>
 <label class="chk"><input type="checkbox" id="f-sin"><span>Sin número: nadie lo conoce</span></label>
 <label class="t" for="f-ent">Número de entrada <small>(opcional)</small></label><input type="text" id="f-ent" maxlength="20" inputmode="numeric" autocomplete="off">
@@ -88,6 +91,12 @@ input[type=text],textarea,select{font:inherit;width:100%;min-height:50px;padding
 <p class="err" id="s-msg" role="status" style="margin-top:12px"></p>
 <button class="p" id="b-comp">Compartir a Teams</button>
 <div class="caja nar" id="s-preg" hidden><p><b>¿El PDF quedó publicado en el canal de su obra?</b></p><div class="f"><button id="b-si" style="border-color:#14203f;color:#14203f">Sí, quedó</button><button id="b-no" style="border-color:#14203f;color:#14203f">No</button></div></div>
+<div class="caja" id="s-ayu" hidden><p><b>Si Teams no aparece al compartir</b></p><ol>
+<li>Toque Compartir a Teams, deslice la fila de aplicaciones hasta el final y toque <b>Más</b>. Si está en la lista, actívelo.</li>
+<li>Si no está: vuelva a tocar Compartir y elija <b>Guardar en Archivos</b>.</li>
+<li>Toque <b>Abrir Teams</b>, entre al canal de su obra, toque <b>+</b>, luego <b>Adjuntar</b>, y elija el PDF.</li></ol>
+<button class="w" id="b-teams">Abrir Teams</button></div>
+<button class="w" id="b-ayu" style="margin-top:12px">Teams no aparece</button>
 <div class="f" style="margin-top:12px"><button id="b-guardar">Guardar PDF</button><button id="b-copiar">Copiar mensaje</button></div>
 <div class="f" style="margin-top:12px"><button id="b-corr">Corregir</button><button id="b-ini">Volver al inicio</button></div>
 <button class="w" id="b-marcar" style="margin-top:12px">Ya la publiqué en Teams</button>
@@ -97,10 +106,10 @@ input[type=text],textarea,select{font:inherit;width:100%;min-height:50px;padding
 </main>
 <div id="espera" hidden role="status">Un momento...</div>
 
-<script src="jspdf.umd.min.js"></script>
+<script src="jspdf.umd.min.js"></script><script src="tesseract.min.js" defer></script>
 <script>{
 /* CONFIGURACIÓN: obras y proveedores se cambian aquí */
-const VER='0.1 beta',AVISO=1;
+const VER='0.2 beta',AVISO=1;
 const OBRAS={GIR:'Girona',ALI:'Alicante'};
 const PROV={
  GIR:['CEMEX','KAIROS','INNOVAR','ADRIANO DIAZ','CIO','SUMATEC','MAPEI','TOXEMENT','DOTACIONES','OBRAS Y DISENOS','TORNITOLIMA','CREA IMAGEN'],
@@ -122,7 +131,7 @@ const lista=async()=>{const v=base?await op('readonly',s=>s.getAll()):Object.val
 let cfg=null,act=null,b=null,dl=null;
 const ver=v=>{for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+v;scrollTo(0,0)};
 const espera=x=>$('espera').hidden=!x;
-const nuevo=()=>({pag:[],t:0,prov:'',num:'',nolee:false,sin:false,ent:'',oc:'',obs:'',ubi:false,corr:null});
+const nuevo=()=>({gal:false,nums:[],pag:[],t:0,prov:'',num:'',nolee:false,sin:false,ent:'',oc:'',obs:'',ubi:false,corr:null});
 
 async function inicio(){
  $('quien').textContent=OBRAS[cfg.obra]+' - '+cfg.nom;
@@ -131,6 +140,7 @@ async function inicio(){
  const bo=await leer('borrador');$('b-nueva').textContent=bo&&(bo.pag.length||bo.prov||bo.num)?'Continuar borrador':'Nueva remisión';ver('ini')}
 for(const l of ['l-pen','l-com'])$(l).onclick=async e=>{const i=e.target.dataset.id;if(i)mostrar(await leer(i))};
 
+const alta=new WeakMap(); // foto grande, solo en memoria y solo para leer
 /* Foto: reduce, aclara el fondo y mide el enfoque */
 async function procesar(file){
  let im;try{im=await createImageBitmap(file,{imageOrientation:'from-image'})}catch{im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}
@@ -145,22 +155,69 @@ async function procesar(file){
  for(let v=0;v<3;v++){const o=new Float32Array(m.length);for(let y=0;y<h;y++)for(let q=0;q<w;q++)for(let a=0;a<3;a++){let z=0,t=0;for(let yy=Math.max(0,y-2);yy<=Math.min(h-1,y+2);yy++)for(let qq=Math.max(0,q-2);qq<=Math.min(w-1,q+2);qq++){z+=m[(yy*w+qq)*3+a];t++}o[(y*w+q)*3+a]=z/t}m=o}
  for(let y=0;y<H;y++){const fy=Math.min(h-1,Math.max(0,y/B-.5)),y0=fy|0,y1=Math.min(h-1,y0+1),ty=fy-y0;for(let q=0;q<W;q++){const fx=Math.min(w-1,Math.max(0,q/B-.5)),x0=fx|0,x1=Math.min(w-1,x0+1),tx=fx-x0,i=(y*W+q)*4;
   for(let a=0;a<3;a++){const f=(m[(y0*w+x0)*3+a]*(1-tx)+m[(y0*w+x1)*3+a]*tx)*(1-ty)+(m[(y1*w+x0)*3+a]*(1-tx)+m[(y1*w+x1)*3+a]*tx)*ty;d[i+a]=Math.min(255,d[i+a]*248/Math.max(70,f))}}}
- x.putImageData(D,0,0);return{url:c.toDataURL('image/jpeg',.8),w:W,h:H,foco}}
+ x.putImageData(D,0,0);const R={url:c.toDataURL('image/jpeg',.8),w:W,h:H,foco};
+ const k2=Math.min(1,3000/Math.max(W0,H0));if(k2>k*1.1){const a=document.createElement('canvas');a.width=W0*k2;a.height=H0*k2;const z=a.getContext('2d');z.imageSmoothingQuality='high';z.drawImage(im,0,0,a.width,a.height);alta.set(R,{url:a.toDataURL('image/jpeg',.9),w:a.width,h:a.height})}
+ return R}
 async function girar(p){const i=new Image();i.src=p.url;await i.decode();const c=document.createElement('canvas');c.width=p.h;c.height=p.w;const x=c.getContext('2d');x.translate(p.h,0);x.rotate(Math.PI/2);x.drawImage(i,0,0);return{...p,url:c.toDataURL('image/jpeg',.85),w:p.h,h:p.w}}
+
+/* Lectura en el teléfono: sugiere, nunca envía la foto a otro lado */
+const ALIAS={'AGREGADOS NAC':['AGREGADOS NACIONALES'],CIO:['COMERCIAL INVERSORA'],DOTACIONES:['DOTACIONES Y SEGURIDAD'],AVENDANO:['AVENDANO','TALLER EL IMPERIO'],COTRAUTOL:['COTRAUTOL','TRANSPORTADORES DE SERVICIO URBANO'],'OBRAS Y DISENOS':['OBRAS Y DISENOS'],'FERRE EXPO':['FERRE EXPO','FERREEXPO'],PSI:['PSI SAS','PSI S A S'],INNOVAR:['GRUPO INNOVAR','INNOVAR COLOMBIA']};
+let ocr=null;const motor=()=>ocr??=(async()=>{const u=new URL('./',location.href).href;return Tesseract.createWorker('spa',1,{workerPath:u+'worker.min.js',corePath:u+'tesseract-core-simd-lstm.js',langPath:u.slice(0,-1),workerBlobURL:false})})().catch(e=>{ocr=null;throw e});
+/* "NUMERO:54.725" son dos palabras: rótulo y número, cada una con su recuadro */
+const partes=w=>{const m=w.text.match(/^(.*?[A-Za-zÁÉÍÓÚÑ.°º]{2,}[:#=.]+)(\d.*)$/);if(!m)return[w];const q=w.bbox,c=q.x0+(q.x1-q.x0)*m[1].length/w.text.length;return[{...w,text:m[1],bbox:{...q,x1:c}},{...w,text:m[2],bbox:{...q,x0:c}}]};
+const ajeno=v=>/^(10\d{6}|[1JI][O0]?400\d{3,4}|[O0]400\d{3}|10400\d{2}|[89]\d{8}-?\d?|3\d{9})$/.test(v); // orden de compra, NIT o celular
+function interpreta(d){const T=limpio(d.text.replace(/\n/g,' ')),P={};for(const p of new Set(Object.values(PROV).flat())){const A=ALIAS[p]||[p];P[p]=Math.max(...A.map(a=>T.split(a).length-1))}
+ const prov=Object.entries(P).filter(x=>x[1]).sort((a,z)=>z[1]-a[1]||z[0].length-a[0].length)[0]?.[0]||'';
+ const nu=t=>/^\d{1,3}(\.\d{3})+$/.test(t)?t.replace(/\./g,''):t; // 410.385 es 410385
+ const W=d.words.flatMap(w=>partes(w)).map(w=>({t:nu(limpio(w.text)),k:/\d[,:]\d/.test(w.text),x:w.bbox.x0,X:w.bbox.x1,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0,c:w.confidence,b:w.bbox})).filter(w=>w.t);
+ const N=W.filter(w=>!w.k&&/\d{3,}/.test(w.t)&&/^[A-Z]{0,5}[- ]?\d[\d-]{2,14}$/.test(w.t)&&w.c>35&&!/^\d{1,2}[-.]\d{1,2}[-.]\d{2,4}$/.test(w.t)&&!/^(19|20)\d\d$/.test(w.t)&&!/(ENE|JAN|FEB|MAR|ABR|APR|MAY|JUN|JUL|AGO|AUG|SEP|OCT|NOV|DIC|DEC)-?\d/.test(w.t)),C={},OC=[];
+ const nit=n=>W.some(l=>/^(NIT|TEL|CEL|CC|CP|RUT)$/.test(l.t)&&Math.abs(l.y-n.y)<n.h&&n.x>l.x&&n.x-l.X<n.h*6);
+ for(const l of W){const e=/^(REMISION|REMISIONES|FOLIO|REM|TIQUETE|RECIBO|VALE|FACTURAR)$/.test(l.t)?3:/^(NO|N|NRO|NUMERO|NUM)$/.test(l.t)?1:0,o=/^(OC|ORDEN|COMPRA)$/.test(l.t);if(!e&&!o)continue;
+  for(const n of N){if(nit(n))continue;const der=Math.abs(n.y-l.y)<Math.max(l.h,n.h)&&n.x>l.x&&n.x-l.X<l.h*18,ab=n.y>l.y&&n.y-l.y<l.h*5&&n.x<l.X+l.h*3&&n.X>l.x-l.h*3;if(!der&&!ab)continue;
+   if(o){if(/^10\d{6}$/.test(n.t))OC.push(n.t);continue}C[n.t]??={p:0,b:n.b};C[n.t].p+=e*(der?1.2:1)+n.c/200;C[n.t].e=Math.max(C[n.t].e||0,e)}}
+ const fu=Object.values(C).some(o=>o.e===3);
+ const oc=OC[0]||'';return{prov,oc,nums:Object.entries(C).filter(x=>x[0]!==oc&&!ajeno(x[0])&&(x[1].e===3||!fu)).sort((a,z)=>z[1].p-a[1].p).slice(0,2).map(([v,o])=>({v,b:o.b,e:o.e}))}}
+const nu2=t=>t.replace(/(\d)\.(?=\d{3}(\D|$))/g,'$1');
+/* Segunda lectura: recorta y amplía cada número. Si difieren, se ofrecen los dos */
+async function relee(w,p,nums){const i=new Image();i.src=p.url;await i.decode();const O=[];for(const n of nums){const h=n.b.y1-n.b.y0;if(h<8)continue;const x=Math.max(0,n.b.x0-h*2.2),y=Math.max(0,n.b.y0-h*.45),W=Math.min(p.w-x,n.b.x1-n.b.x0+h*3.6),H=Math.min(p.h-y,h*1.9),k=Math.min(4,Math.max(1,64/h)),c=document.createElement('canvas');c.width=W*k;c.height=H*k;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,x,y,W,H,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.85);
+  await w.setParameters({tessedit_pageseg_mode:'7'});const t=(await w.recognize(u)).data.text;
+  const m=nu2(limpio(t)).match(/[A-Z]{0,5}[- ]?\d[\d-]{2,14}/g)||[],a=m.flatMap(q=>[q.replace(/ /g,''),q.replace(/^[A-Z]+[- ]?/,'')]).sort((q,z)=>dist(q,n.v)-dist(z,n.v))[0];O.push({img:u,e:n.e,ops:a&&a.length>=n.v.length-1&&dist(a,n.v)<=2?[...new Set([a,n.v])]:[n.v]})}return O}
+/* Copia de trabajo para leer: ampliada y, si está torcida, enderezada. El PDF usa la foto tal cual */
+async function copia(p,rad,lado,osc){const i=new Image();i.src=p.url;await i.decode();const k=Math.min(2,lado/Math.max(p.w,p.h)),c=document.createElement('canvas');c.width=p.w*k;c.height=p.h*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.translate(c.width/2,c.height/2);x.rotate(rad);x.drawImage(i,-c.width/2,-c.height/2,c.width,c.height);
+ if(osc){const D=x.getImageData(0,0,c.width,c.height),d=D.data;for(let j=0;j<d.length;j+=4){const v=Math.min(d[j],d[j+1],d[j+2]);d[j]=d[j+1]=d[j+2]=v>225?255:Math.max(0,255-(225-v)*2.6-40)}x.putImageData(D,0,0)} // refuerza la impresión tenue
+ return{url:c.toDataURL('image/jpeg',.9),w:c.width,h:c.height}}
+const dist=(a,b)=>{let v=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const n=[i];for(let j=1;j<=b.length;j++)n[j]=Math.min(v[j]+1,n[j-1]+1,v[j-1]+(a[i-1]!==b[j-1]));v=n}return v[b.length]};
+const incl=d=>{const A=(d.lines||[]).filter(l=>l.words.length>1&&l.bbox.x1-l.bbox.x0>8*(l.bbox.y1-l.bbox.y0)/2&&l.confidence>40).map(l=>Math.atan2(l.baseline.y1-l.baseline.y0,l.baseline.x1-l.baseline.x0)).sort((x,y)=>x-y);return A.length>3?A[A.length>>1]:0};
+const tope=(x,s)=>Promise.race([x,new Promise((_,n)=>setTimeout(()=>n(Error('lectura demorada')),s*1000))]);
+/* Hasta cuatro pasadas: tal cual, y enderezada con más contraste o resolución. Se detiene cuando dos coinciden */
+async function pasadas(w,p){const V={},OC={},R={prov:'',oc:''};let g=0;const una=async(f,m)=>{await w.setParameters({tessedit_pageseg_mode:m||'6'});const{data}=await w.recognize(f.url),r=interpreta(data);R.prov||=r.prov;if(r.oc)OC[r.oc]=(OC[r.oc]||0)+1;
+   for(const o of await relee(w,f,r.nums))for(const[i,v]of o.ops.entries()){if(ajeno(v)||v.replace(/\D/g,'').length<3)continue;V[v]??={n:0,e:0,img:o.img};V[v].n+=i?.9:1;V[v].e=Math.max(V[v].e,o.e);if(!i)V[v].img=o.img}return data};
+ const mejor=()=>Object.entries(V).filter(x=>x[1].e===3||!Object.values(V).some(o=>o.e===3)).sort((a,b)=>b[1].n-a[1].n||b[0].length-a[0].length),listo=()=>(mejor()[0]?.[1].n||0)>1.8;
+ g=incl(await una(p));const rot=Math.abs(g)>.008;
+ for(const[l,o]of[[1500,1],[1800,1],[2100,0]])if(!listo())await una(await copia(l>1800?alta.get(p)||p:p,rot?-g:0,l,o));
+ const M=mejor().filter(([v,o])=>o.n>1.8||o.e===3&&v.replace(/\D/g,'').length>4); // lo dudoso no se ofrece
+ R.nums=M.slice(0,M[0]?.[1].n>1.8&&!(M[1]?.[1].n>1.8)?1:3).map(([v,o])=>({v,img:o.img}));R.oc=Object.keys(OC).find(k=>OC[k]>1&&Object.keys(OC).length===1)||'';R.V=V;R.g=g;return R}
+async function leer_foto(q,p){const di=m=>{if(b===q)$('f-lee').textContent=m};if(typeof Tesseract==='undefined')return;di('Leyendo la foto. Puede seguir llenando los datos.');
+ try{const w=await motor(),r=await tope(pasadas(w,p),60);q.nums=r.nums;if(b!==q||!q.pag.includes(p))return;
+  if(r.prov&&!$('f-prov').value)$('f-prov').value=r.prov;if(r.oc&&!$('f-oc').value)$('f-oc').value=r.oc;toma();chips();leidos();
+  di(r.nums.length?'Lectura lista. Verifique cada dato contra la remisión.':r.prov?'Lectura lista: se reconoció el proveedor, pero no el número. Escríbalo a mano.':'No se pudo leer la foto. Escriba los datos a mano.')}
+ catch(e){console.warn(e);const m=ocr;ocr=null;m?.then(w=>w.terminate()).catch(()=>{});di('La lectura automática no está disponible. Escriba los datos a mano.')}}
+function leidos(){const N=b.nums||[];if(N.length)$('f-foto').textContent='';$('leidos').innerHTML=N.length&&!b.sin?'<small>Leído en la foto. Compare con el recorte y toque el correcto, o escríbalo:</small>'+N.map(n=>`<div class="rec"><img src="${n.img}" alt="Recorte del número en la foto"><div><button type="button" data-n="${esc(n.v)}">${esc(n.v)}</button></div></div>`).join('')+(N.length>1?'<small class="err">Las lecturas no coinciden. Revise con cuidado.</small>':''):''}
+$('leidos').onclick=e=>{const n=e.target.dataset.n;if(n){$('f-num').value=n;toma()}};
 
 /* Formulario */
 const guardaBorr=()=>b.corr?0:poner('borrador',b).catch(()=>{}); // una corrección no pisa el borrador
-function fotos(){$('fotos').innerHTML=b.pag.map((p,i)=>`<figure><img src="${p.url}" alt="Hoja ${i+1}"><div class="f"><button class="s" data-g="${i}">Girar</button><button class="s" data-q="${i}">Quitar</button></div></figure>`).join('');$('b-foto').textContent=b.pag.length?'Agregar otra hoja':'Tomar foto';
- $('f-foto').textContent=b.pag.some(p=>p.foco<60)?'La foto parece borrosa. Revísela y, si no se lee, quítela y repítala.':''}
+function fotos(){$('fotos').innerHTML=b.pag.map((p,i)=>`<figure><img src="${p.url}" alt="Hoja ${i+1}"><div class="f"><button class="s" data-g="${i}">Girar</button><button class="s" data-q="${i}">Quitar</button></div></figure>`).join('');$('b-foto').textContent=b.pag.length?'Agregar otra hoja':'Tomar foto';leidos();
+ $('f-foto').textContent=b.pag.some(p=>p.foco<60)&&!(b.nums||[]).length?'La foto parece borrosa. Revísela y, si no se lee, quítela y repítala.':''}
 async function chips(){const u=(await leer('uso'))||{},q=limpio($('f-prov').value),T=[...new Set([...PROV[cfg.obra],...Object.keys(u)])].sort((a,z)=>(u[z]||0)-(u[a]||0));
  const V=(PROV[cfg.obra].includes(q)?T:T.filter(p=>p.includes(q))).slice(0,14);$('chips').innerHTML=V.map(p=>`<button type="button" class="${p===q?'on':''}" data-p="${esc(p)}">${esc(p)}</button>`).join('')||'<small>Proveedor nuevo: queda por verificar.</small>'}
-function pinta(){for(const[k,i]of[['prov','f-prov'],['num','f-num'],['ent','f-ent'],['oc','f-oc'],['obs','f-obs']])$(i).value=b[k];$('f-nolee').checked=b.nolee;$('f-sin').checked=b.sin;$('f-ubi').checked=b.ubi;$('f-num').disabled=b.sin;$('f-err').textContent='';$('f-tit').textContent=b.corr?'Corregir remisión':'Nueva remisión';$('b-cancel').textContent=b.corr?'Volver sin corregir':'Volver y guardar borrador';fotos();chips();ver('form')}
+function pinta(){$('f-lee').textContent='';for(const[k,i]of[['prov','f-prov'],['num','f-num'],['ent','f-ent'],['oc','f-oc'],['obs','f-obs']])$(i).value=b[k];$('f-nolee').checked=b.nolee;$('f-sin').checked=b.sin;$('f-ubi').checked=b.ubi;$('f-num').disabled=b.sin;$('f-err').textContent='';$('f-tit').textContent=b.corr?'Corregir remisión':'Nueva remisión';$('b-cancel').textContent=b.corr?'Volver sin corregir':'Volver y guardar borrador';fotos();chips();ver('form')}
 const toma=()=>{b.prov=$('f-prov').value;b.num=$('f-num').value;b.ent=$('f-ent').value.trim();b.oc=$('f-oc').value.trim();b.obs=$('f-obs').value.trim();b.nolee=$('f-nolee').checked;b.sin=$('f-sin').checked;b.ubi=$('f-ubi').checked;guardaBorr()};
-$('v-form').addEventListener('input',e=>{if(e.target.id==='cam')return;if(e.target.id==='f-sin'){$('f-num').disabled=e.target.checked;if(e.target.checked){$('f-num').value='';$('f-nolee').checked=false}}if(e.target.id==='f-nolee'&&e.target.checked){$('f-sin').checked=false;$('f-num').disabled=false}toma();if(e.target.id==='f-prov')chips()});
+$('v-form').addEventListener('input',e=>{if(e.target.type==='file')return;if(e.target.id==='f-sin'){$('f-num').disabled=e.target.checked;if(e.target.checked){$('f-num').value='';$('f-nolee').checked=false}}if(e.target.id==='f-nolee'&&e.target.checked){$('f-sin').checked=false;$('f-num').disabled=false}toma();if(e.target.id==='f-prov')chips()});
 $('chips').onclick=e=>{const p=e.target.dataset.p;if(p){$('f-prov').value=p;toma();chips()}};
-$('b-foto').onclick=()=>$('cam').click();
-$('cam').onchange=async e=>{const f=e.target.files[0];if(!f)return;espera(1);try{const p=await procesar(f);if(!b.pag.length)b.t=Date.now();b.pag.push(p);await guardaBorr();fotos()}catch{$('f-foto').textContent='No se pudo leer la foto. Intente de nuevo.'}e.target.value='';espera(0)};
-$('fotos').onclick=async e=>{const{g,q}=e.target.dataset;if(g!==undefined)b.pag[g]=await girar(b.pag[g]);else if(q!==undefined)b.pag.splice(q,1);else return;guardaBorr();fotos()};
+$('b-foto').onclick=()=>$('cam').click();$('b-gal').onclick=()=>$('gal').click();
+$('cam').onchange=$('gal').onchange=async e=>{const f=e.target.files[0];if(!f)return;espera(1);try{const p=await procesar(f);if(!b.pag.length)b.t=Date.now();if(e.target.id==='gal')b.gal=true;b.pag.push(p);await guardaBorr();fotos();if(b.pag.length===1)leer_foto(b,p)}catch{$('f-foto').textContent='No se pudo leer la foto. Intente de nuevo.'}e.target.value='';espera(0)};
+$('fotos').onclick=async e=>{const{g,q}=e.target.dataset;if(g!==undefined){b.pag[g]=await girar(b.pag[g]);if(g==='0')leer_foto(b,b.pag[0])}else if(q!==undefined)b.pag.splice(q,1);else return;guardaBorr();fotos()};
 $('b-nueva').onclick=async()=>{b=(await leer('borrador'))||nuevo();pinta()};
 $('b-cancel').onclick=async()=>{toma();if(b.corr)return mostrar(await leer(b.corr));inicio()};
 
@@ -175,7 +232,7 @@ $('b-crear').onclick=async()=>{toma();const E=m=>{$('f-err').textContent=m};E(''
  try{const ant=b.corr?await leer(b.corr):null;
   if(b.sin){if(ant&&ant.sin)num=ant.num;else{const c=((await leer('sn'))||0)+1;await poner('sn',c);num='SN-'+String(c).padStart(4,'0')}}
   const ubi=b.ubi?await donde():'No autorizada',nc=ant?(ant.nc||0)+1:0;
-  const r={id:b.corr||'r'+Date.now()+Math.random().toString(36).slice(2,6),obra:ant?ant.obra:cfg.obra,quien:ant?ant.quien:cfg.nom,prov,num,nolee:b.nolee,sin:b.sin,ent:b.ent,oc:b.oc,obs:b.obs,ubi,ubiSi:b.ubi,nuevo:!PROV[cfg.obra].includes(prov),t:b.t,tel:TEL,nc,pag:b.pag,comp:0};
+  const r={id:b.corr||'r'+Date.now()+Math.random().toString(36).slice(2,6),obra:ant?ant.obra:cfg.obra,quien:ant?ant.quien:cfg.nom,prov,num,nolee:b.nolee,sin:b.sin,ent:b.ent,oc:b.oc,obs:b.obs,ubi,ubiSi:b.ubi,nuevo:!PROV[cfg.obra].includes(prov),t:b.t,tel:TEL+(b.gal?' (foto guardada)':''),gal:b.gal,nc,pag:b.pag,comp:0};
   r.nom=`${r.obra} ${prov} ${num}${nc?' C'+nc:''}.pdf`;const P=pdf(r);r.blob=P;
   await poner(r.id,r);const u=(await leer('uso'))||{};u[prov]=(u[prov]||0)+1;await poner('uso',u);if(!b.corr)await quitar('borrador');b=null;await mostrar(r)
  }catch(x){console.error(x);E('No se pudo crear el PDF. Puede faltar espacio en el teléfono. Los datos siguen en el borrador.')}espera(0)};
@@ -202,16 +259,17 @@ async function previa(r){const c=$('prev'),k=1.6,v=document.createElement('canva
  f(190,660,126,'Proveedor',r.prov+(r.nuevo?' (nuevo)':''));f(322,660,128,'Remisión',r.sin?r.num+' (sin número)':r.num+(r.nolee?' (ingresado manual)':''));f(456,660,112,'Entrada',r.ent);f(190,686,126,'Orden de compra',r.oc);f(322,686,128,'Recibió',r.quien);f(456,686,112,'Obra',r.obra+' - '+OBRAS[r.obra]);f(190,712,126,'Teléfono',r.tel);f(322,712,246,'Ubicación',r.ubi);f(190,738,378,'Observaciones',r.obs);c.src=v.toDataURL('image/jpeg',.85)}
 
 /* Resultado y envío */
+$('b-ayu').onclick=()=>{$('s-ayu').hidden=!$('s-ayu').hidden};$('b-teams').onclick=()=>{location.href='msteams://'};
 const file=r=>new File([r.blob],r.nom,{type:'application/pdf'});
 const puede=r=>{try{return !!navigator.canShare&&navigator.canShare({files:[file(r)]})}catch{return false}};
-async function mostrar(r){act=r;$('s-nom').textContent=r.nom;$('s-est').textContent=(r.comp?'Compartida el '+fecha(r.comp):'Pendiente por compartir')+(r.pag.length>1?`. ${r.pag.length} hojas; aquí ve la primera.`:'.');$('s-msg').textContent='';$('s-preg').hidden=true;$('b-marcar').hidden=!!r.comp;
+async function mostrar(r){act=r;$('s-nom').textContent=r.nom;$('s-est').textContent=(r.comp?'Compartida el '+fecha(r.comp):'Pendiente por compartir')+(r.pag.length>1?`. ${r.pag.length} hojas; aquí ve la primera.`:'.');$('s-msg').textContent='';$('s-preg').hidden=true;$('b-marcar').hidden=!!r.comp;$('s-ayu').hidden=true;
  const s=puede(r);$('b-comp').hidden=!s;if(!s)$('s-msg').textContent='Desde aquí no se puede compartir directo. Toque Guardar PDF y adjúntelo en Teams como archivo.';ver('res');await previa(r)}
-$('b-comp').onclick=async()=>{$('s-msg').textContent='';try{await navigator.share({files:[file(act)]});$('s-preg').hidden=false;$('s-preg').scrollIntoView({block:'center'})}catch(e){if(e.name!=='AbortError')$('s-msg').textContent=navigator.onLine?'No se pudo compartir. Toque Guardar PDF y adjúntelo en Teams.':'No hay internet. Queda en Pendientes para compartir después.'}};
+$('b-comp').onclick=async()=>{$('s-msg').textContent='';try{await navigator.share({files:[file(act)]});$('s-preg').hidden=false;$('s-preg').scrollIntoView({block:'center'})}catch(e){if(e.name==='AbortError')$('s-ayu').hidden=false;else $('s-msg').textContent=navigator.onLine?'No se pudo compartir. Toque Guardar PDF y adjúntelo en Teams.':'No hay internet. Queda en Pendientes para compartir después.'}};
 const lista_ok=async()=>{act.comp=Date.now();await poner(act.id,act);inicio()};
 $('b-si').onclick=$('b-marcar').onclick=lista_ok;$('b-no').onclick=()=>{$('s-preg').hidden=true;$('s-msg').textContent='Sigue en Pendientes. Puede compartirla de nuevo.'};
 $('b-guardar').onclick=async()=>{try{if(dl)await dl.save({filename:act.nom,data:act.blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(act.blob);a.download=act.nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}$('s-msg').textContent='Busque el PDF en Archivos o Descargas de su teléfono.'}catch{$('s-msg').textContent='No se guardó el PDF. Intente de nuevo.'}};
 $('b-copiar').onclick=async()=>{const m=`Remisión ${act.prov} ${act.num}${act.ent?' - Ent '+act.ent:''}`;try{await navigator.clipboard.writeText(m);$('s-msg').textContent='Mensaje copiado: '+m}catch{$('s-msg').textContent='Copie este mensaje: '+m}};
-$('b-corr').onclick=async()=>{const r=act;b={pag:r.pag,t:r.t,prov:r.prov,num:r.sin?'':r.num,nolee:r.nolee,sin:r.sin,ent:r.ent,oc:r.oc,obs:r.obs,ubi:r.ubiSi,corr:r.id};pinta()};
+$('b-corr').onclick=async()=>{const r=act;b={gal:r.gal,nums:[],pag:r.pag,t:r.t,prov:r.prov,num:r.sin?'':r.num,nolee:r.nolee,sin:r.sin,ent:r.ent,oc:r.oc,obs:r.obs,ubi:r.ubiSi,corr:r.id};pinta()};
 $('b-ini').onclick=inicio;
 
 /* Primer uso */
