@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Remisiones de obra beta</title>
-<meta name="claude:search" content="App móvil de prueba para registrar remisiones de obra. Se toma la foto, se completan proveedor y número, y crea un PDF con sello para compartir. Guarda pendientes en el teléfono. Azul con naranja, botones grandes.">
+<meta name="claude:search" content="App móvil de prueba para registrar remisiones de obra. Se toma la foto, se confirman orden de compra, entrada y firma, y crea un PDF liviano para compartir. Guarda pendientes en el teléfono. Azul con naranja, botones grandes.">
 <meta name="theme-color" content="#1f3f8f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Remisiones">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -31,6 +31,7 @@ input[type=text],input[type=date],textarea,select{font:inherit;width:100%;min-he
 .it{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:12px 0}.it b{display:block;overflow-wrap:anywhere}.it small{color:var(--mut)}
 #prev{width:100%;border:1px solid var(--line);border-radius:8px;display:block;background:#fff}
 #espera{position:fixed;inset:0;background:#0d1530d9;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:700;z-index:9}
+details{border:2px solid var(--line);border-radius:8px;padding:0 14px;margin:18px 0 6px}details[open]{padding-bottom:14px}summary{min-height:50px;display:flex;align-items:center;font-weight:700;color:var(--azt);cursor:pointer}summary::after{content:"+";margin-left:auto;font-size:24px}details[open] summary::after{content:"\2212"}
 .pie{color:var(--mut);font-size:14px;margin-top:34px}
 </style></head><body>
 <header><div><b>Remisiones</b><span id="quien">Versión de prueba (beta)</span></div></header>
@@ -41,9 +42,9 @@ input[type=text],input[type=date],textarea,select{font:inherit;width:100%;min-he
 <p>Esta aplicación es una versión de prueba. Está sujeta a cambios, puede presentar fallas y puede suspenderse en cualquier momento.</p>
 <div class="caja"><p><b>Al usarla, acepto que:</b></p><ol>
 <li>Participo en el piloto y puedo usar mi teléfono para registrar remisiones.</li>
-<li>La app registra mi nombre, la obra, la fecha, la hora y el tipo de teléfono en cada remisión.</li>
-<li>Estos datos y la foto quedan en el PDF que comparto en Teams, y Aranjuez los usa para controlar las remisiones y soportar los pagos.</li>
-<li>La ubicación es opcional. Solo se agrega si yo la marco en cada envío.</li>
+<li>La app registra mi nombre, quién firma, la obra, la fecha, la hora y el tipo de teléfono en cada remisión.</li>
+<li>Estos datos no se ven en la hoja, pero quedan guardados dentro del PDF que comparto en Teams y en la planilla de control. Aranjuez los usa para controlar las remisiones y soportar los pagos.</li>
+<li>La ubicación es opcional. Si la marco, también queda guardada dentro del PDF y sigue marcada en los siguientes envíos hasta que yo la quite.</li>
 <li>Debo revisar los datos antes de enviar y conservar la remisión original firmada.</li>
 <li>Usaré la app solo a mi nombre e informaré las fallas a Camilo Plata.</li></ol>
 <p style="margin:0">Puedo retirarme del piloto cuando quiera, avisando a Camilo Plata.</p></div>
@@ -52,7 +53,7 @@ input[type=text],input[type=date],textarea,select{font:inherit;width:100%;min-he
 </section>
 
 <section id="v-reg" hidden>
-<h1>Sus datos</h1><p>Se piden una sola vez y salen en el sello.</p>
+<h1>Sus datos</h1><p>Se piden una sola vez.</p>
 <label class="t" for="r-obra">Obra</label><select id="r-obra"></select>
 <label class="t" for="r-nom">Nombre y apellido</label><input type="text" id="r-nom" autocomplete="name" maxlength="40">
 <p class="err" id="r-err" role="alert"></p><button class="p" id="b-reg">Guardar</button>
@@ -73,14 +74,16 @@ input[type=text],input[type=date],textarea,select{font:inherit;width:100%;min-he
 <div class="f"><button id="b-foto">Tomar foto</button><button id="b-gal">Usar foto guardada</button></div>
 <p class="err" id="f-foto" role="status" style="margin-top:10px"></p><div id="fotos"></div>
 <p id="f-lee" role="status" style="color:var(--mut);margin:0"></p>
+<label class="t" for="f-oc">Orden de compra</label><input type="text" id="f-oc" maxlength="20" inputmode="numeric" autocomplete="off">
+<label class="t" for="f-ent">Número de entrada</label><input type="text" id="f-ent" maxlength="20" inputmode="numeric" autocomplete="off">
+<label class="t" for="f-fir">Quién recibe y firma</label><input type="text" id="f-fir" maxlength="40" autocomplete="off" autocapitalize="words">
+<p style="color:var(--mut);margin:10px 0 0">Confirme o corrija. Si no tiene un dato, déjelo vacío.</p>
+<details id="f-mas"><summary>Otros datos (opcional)</summary>
 <label class="t" for="f-prov">Proveedor</label><input type="text" id="f-prov" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="Busque o escriba"><div id="chips"></div>
 <label class="t" for="f-num">Número de remisión</label><input type="text" id="f-num" maxlength="24" autocomplete="off" autocapitalize="characters"><div id="leidos"></div>
-<label class="chk" style="padding-bottom:0"><input type="checkbox" id="f-nolee"><span>No se lee en el documento, lo escribí a mano</span></label>
-<label class="chk"><input type="checkbox" id="f-sin"><span>Sin número: nadie lo conoce</span></label>
 <label class="t" for="f-rec">Fecha de recibido</label><input type="date" id="f-rec"><p class="err" id="f-avrec" role="status" style="margin:6px 0 0"></p>
-<label class="t" for="f-ent">Número de entrada <small>(opcional)</small></label><input type="text" id="f-ent" maxlength="20" inputmode="numeric" autocomplete="off">
-<label class="t" for="f-oc">Orden de compra <small>(opcional)</small></label><input type="text" id="f-oc" maxlength="20" inputmode="numeric" autocomplete="off">
-<label class="t" for="f-obs">Observaciones <small>(opcional)</small></label><textarea id="f-obs" rows="2" maxlength="140" placeholder="Entrega parcial, averías u otra novedad"></textarea>
+<label class="t" for="f-obs">Observaciones</label><textarea id="f-obs" rows="2" maxlength="140" placeholder="Entrega parcial, averías u otra novedad"></textarea>
+</details>
 <label class="chk"><input type="checkbox" id="f-ubi"><span>Acepto agregar mi ubicación (opcional)</span></label>
 <p class="err" id="f-err" role="alert"></p>
 <button class="p" id="b-crear">Crear PDF</button>
@@ -89,7 +92,8 @@ input[type=text],input[type=date],textarea,select{font:inherit;width:100%;min-he
 
 <section id="v-res" hidden>
 <h1 id="s-nom" style="overflow-wrap:anywhere"></h1><p id="s-est"></p>
-<img id="prev" alt="Vista previa del PDF con sello">
+<div class="caja" id="s-dat"></div>
+<img id="prev" alt="Vista previa del PDF">
 <p class="err" id="s-msg" role="status" style="margin-top:12px"></p>
 <button class="p" id="b-comp">Compartir a Teams</button>
 <div class="caja nar" id="s-preg" hidden><p><b>¿El PDF quedó publicado en el canal de su obra?</b></p><div class="f"><button id="b-si" style="border-color:#14203f;color:#14203f">Sí, quedó</button><button id="b-no" style="border-color:#14203f;color:#14203f">No</button></div></div>
@@ -111,7 +115,7 @@ input[type=text],input[type=date],textarea,select{font:inherit;width:100%;min-he
 <script src="jspdf.umd.min.js"></script><script src="tesseract.min.js" defer></script>
 <script>{
 /* CONFIGURACIÓN: obras y proveedores se cambian aquí */
-const VER='0.4 beta',AVISO=1;
+const VER='0.5 beta',AVISO=2;
 const OBRAS={GIR:'Girona',ALI:'Alicante',KAS:'Kasa'};
 const PROV={
  GIR:['CEMEX','KAIROS','INNOVAR','ADRIANO DIAZ','CIO','SUMATEC','MAPEI','TOXEMENT','DOTACIONES','OBRAS Y DISENOS','TORNITOLIMA','CREA IMAGEN'],
@@ -135,13 +139,13 @@ let cfg=null,act=null,b=null,dl=null;
 const ver=v=>{for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+v;scrollTo(0,0)};
 const espera=x=>$('espera').hidden=!x;
 const dia=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`},corta=s=>s.split('-').reverse().join('/');
-const nuevo=()=>({rec:dia(Date.now()),gal:false,nums:[],pag:[],t:0,prov:'',num:'',nolee:false,sin:false,ent:'',oc:'',obs:'',ubi:false,corr:null});
+const nuevo=()=>({rec:dia(Date.now()),gal:false,nums:[],pag:[],t:0,prov:'',num:'',ent:'',oc:'',fir:cfg.fir||cfg.nom,obs:'',ubi:!!cfg.ubi,corr:null});
 
 async function inicio(){
  $('quien').textContent=OBRAS[cfg.obra]+' - '+cfg.nom;
  const L=await lista(),f=(x,v)=>x.length?x.map(r=>`<div class="it"><div><b>${esc(r.nom)}</b><small>${esc(fecha(r.t))}</small></div><button class="s" data-id="${esc(r.id)}">Abrir</button></div>`).join(''):`<p style="color:var(--mut)">${v}</p>`;
  $('l-pen').innerHTML=f(L.filter(r=>!r.comp),'No hay pendientes.');$('l-com').innerHTML=f(L.filter(r=>r.comp).slice(0,60),'Aún no hay remisiones compartidas.');
- const bo=await leer('borrador');$('b-nueva').textContent=bo&&(bo.pag.length||bo.prov||bo.num)?'Continuar borrador':'Nueva remisión';ver('ini')}
+ const bo=await leer('borrador');$('b-nueva').textContent=bo&&(bo.pag.length||bo.prov||bo.num||bo.oc||bo.ent)?'Continuar borrador':'Nueva remisión';ver('ini')}
 for(const l of ['l-pen','l-com'])$(l).onclick=async e=>{const i=e.target.dataset.id;if(i)mostrar(await leer(i))};
 
 const alta=new WeakMap(); // foto grande, solo en memoria y solo para leer
@@ -204,9 +208,9 @@ async function pasadas(w,p){const V={},OC={},R={prov:'',oc:''};let g=0;const una
 async function leer_foto(q,p){const di=m=>{if(b===q)$('f-lee').textContent=m};if(typeof Tesseract==='undefined')return;di('Leyendo la foto. Puede seguir llenando los datos.');
  try{const w=await motor(),r=await tope(pasadas(w,p),60);q.nums=r.nums;if(b!==q||!q.pag.includes(p))return;
   if(r.prov&&!$('f-prov').value)$('f-prov').value=r.prov;if(r.oc&&!$('f-oc').value)$('f-oc').value=r.oc;toma();chips();leidos();
-  di(r.nums.length?'Lectura lista. Verifique cada dato contra la remisión.':r.prov?'Lectura lista: se reconoció el proveedor, pero no el número. Escríbalo a mano.':'No se pudo leer la foto. Escriba los datos a mano.')}
+  di(r.oc?'Se leyó la orden de compra. Verifíquela contra la remisión.':'No se leyó la orden de compra. Escríbala si la tiene.')}
  catch(e){console.warn(e);const m=ocr;ocr=null;m?.then(w=>w.terminate()).catch(()=>{});di('La lectura automática no está disponible. Escriba los datos a mano.')}}
-function leidos(){const N=b.nums||[];if(N.length)$('f-foto').textContent='';$('leidos').innerHTML=N.length&&!b.sin?'<small>Leído en la foto. Compare con el recorte y toque el correcto, o escríbalo:</small>'+N.map(n=>`<div class="rec"><img src="${n.img}" alt="Recorte del número en la foto"><div><button type="button" data-n="${esc(n.v)}">${esc(n.v)}</button></div></div>`).join('')+(N.length>1?'<small class="err">Las lecturas no coinciden. Revise con cuidado.</small>':''):''}
+function leidos(){const N=b.nums||[];if(N.length)$('f-foto').textContent='';$('leidos').innerHTML=N.length?'<small>Leído en la foto. Compare con el recorte y toque el correcto, o escríbalo:</small>'+N.map(n=>`<div class="rec"><img src="${n.img}" alt="Recorte del número en la foto"><div><button type="button" data-n="${esc(n.v)}">${esc(n.v)}</button></div></div>`).join('')+(N.length>1?'<small class="err">Las lecturas no coinciden. Revise con cuidado.</small>':''):''}
 $('leidos').onclick=e=>{const n=e.target.dataset.n;if(n){$('f-num').value=n;toma()}};
 
 /* Formulario */
@@ -215,53 +219,39 @@ function fotos(){$('fotos').innerHTML=b.pag.map((p,i)=>`<figure><img src="${p.ur
  $('f-foto').textContent=b.pag.some(p=>p.foco<60)&&!(b.nums||[]).length?'La foto parece borrosa. Revísela y, si no se lee, quítela y repítala.':''}
 async function chips(){const u=(await leer('uso'))||{},q=limpio($('f-prov').value),T=[...new Set([...PROV[cfg.obra],...Object.keys(u)])].sort((a,z)=>(u[z]||0)-(u[a]||0));
  const V=(PROV[cfg.obra].includes(q)?T:T.filter(p=>p.includes(q))).slice(0,14);$('chips').innerHTML=V.map(p=>`<button type="button" class="${p===q?'on':''}" data-p="${esc(p)}">${esc(p)}</button>`).join('')||'<small>Proveedor nuevo: queda por verificar.</small>'}
-function pinta(){$('f-lee').textContent='';$('f-avrec').textContent='';for(const[k,i]of[['prov','f-prov'],['num','f-num'],['ent','f-ent'],['oc','f-oc'],['obs','f-obs']])$(i).value=b[k];if(!b.corr&&!b.pag.length)b.rec=dia(Date.now());b.rec||=dia(b.t||Date.now());$('f-rec').max=dia(Date.now());$('f-rec').value=b.rec;$('f-nolee').checked=b.nolee;$('f-sin').checked=b.sin;$('f-ubi').checked=b.ubi;$('f-num').disabled=b.sin;$('f-err').textContent='';$('f-tit').textContent=b.corr?'Corregir remisión':'Nueva remisión';$('b-cancel').textContent=b.corr?'Volver sin corregir':'Volver y guardar borrador';fotos();chips();ver('form')}
-const toma=()=>{b.rec=$('f-rec').value;b.prov=$('f-prov').value;b.num=$('f-num').value;b.ent=$('f-ent').value.trim();b.oc=$('f-oc').value.trim();b.obs=$('f-obs').value.trim();b.nolee=$('f-nolee').checked;b.sin=$('f-sin').checked;b.ubi=$('f-ubi').checked;guardaBorr()};
-$('v-form').addEventListener('input',e=>{if(e.target.type==='file')return;if(e.target.id==='f-sin'){$('f-num').disabled=e.target.checked;if(e.target.checked){$('f-num').value='';$('f-nolee').checked=false}}if(e.target.id==='f-nolee'&&e.target.checked){$('f-sin').checked=false;$('f-num').disabled=false}toma();if(e.target.id==='f-prov')chips()});
+function pinta(){$('f-lee').textContent='';$('f-avrec').textContent='';for(const[k,i]of[['prov','f-prov'],['num','f-num'],['ent','f-ent'],['oc','f-oc'],['fir','f-fir'],['obs','f-obs']])$(i).value=b[k]||'';$('f-mas').open=!!b.gal;if(!b.corr&&!b.pag.length)b.rec=dia(Date.now());b.rec||=dia(b.t||Date.now());$('f-rec').max=dia(Date.now());$('f-rec').value=b.rec;$('f-ubi').checked=b.ubi;$('f-err').textContent='';$('f-tit').textContent=b.corr?'Corregir remisión':'Nueva remisión';$('b-cancel').textContent=b.corr?'Volver sin corregir':'Volver y guardar borrador';fotos();chips();ver('form')}
+const toma=()=>{b.rec=$('f-rec').value;b.prov=$('f-prov').value;b.num=$('f-num').value;b.ent=$('f-ent').value.trim();b.oc=$('f-oc').value.trim();b.obs=$('f-obs').value.trim();b.fir=$('f-fir').value.replace(/\s+/g,' ').trim();b.ubi=$('f-ubi').checked;guardaBorr()};
+$('v-form').addEventListener('input',e=>{if(e.target.type==='file')return;toma();if(e.target.id==='f-prov')chips()});
 $('chips').onclick=e=>{const p=e.target.dataset.p;if(p){$('f-prov').value=p;toma();chips()}};
 $('b-foto').onclick=()=>$('cam').click();$('b-gal').onclick=()=>$('gal').click();
-$('cam').onchange=$('gal').onchange=async e=>{const f=e.target.files[0];if(!f)return;espera(1);try{const p=await procesar(f);if(!b.pag.length)b.t=Date.now();if(e.target.id==='gal')b.gal=true;b.pag.push(p);await guardaBorr();fotos();if(b.gal)$('f-avrec').textContent='Usó una foto guardada. Confirme el día en que llegó el material.';if(b.pag.length===1)leer_foto(b,p)}catch{$('f-foto').textContent='No se pudo leer la foto. Intente de nuevo.'}e.target.value='';espera(0)};
+$('cam').onchange=$('gal').onchange=async e=>{const f=e.target.files[0];if(!f)return;espera(1);try{const p=await procesar(f);if(!b.pag.length)b.t=Date.now();if(e.target.id==='gal')b.gal=true;b.pag.push(p);$('f-err').textContent='';await guardaBorr();fotos();if(b.gal){$('f-mas').open=true;$('f-avrec').textContent='Usó una foto guardada. Confirme el día en que llegó el material.'}if(b.pag.length===1)leer_foto(b,p)}catch{$('f-foto').textContent='No se pudo leer la foto. Intente de nuevo.'}e.target.value='';espera(0)};
 $('fotos').onclick=async e=>{const{g,q}=e.target.dataset;if(g!==undefined){b.pag[g]=await girar(b.pag[g]);if(g==='0')leer_foto(b,b.pag[0])}else if(q!==undefined)b.pag.splice(q,1);else return;guardaBorr();fotos()};
 $('b-nueva').onclick=async()=>{b=(await leer('borrador'))||nuevo();pinta()};
 $('b-cancel').onclick=async()=>{toma();if(b.corr)return mostrar(await leer(b.corr));inicio()};
 
 const donde=()=>new Promise(r=>{if(!navigator.geolocation)return r('No disponible');navigator.geolocation.getCurrentPosition(p=>r(`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} (${Math.round(p.coords.accuracy)} m)`),()=>r('No disponible'),{enableHighAccuracy:true,timeout:10000,maximumAge:60000})});
-let avisoDup='';
+let avisoDup='';const sello=t=>{const d=new Date(t);return`${d.getFullYear()}${dos(d.getMonth()+1)}${dos(d.getDate())}-${dos(d.getHours())}${dos(d.getMinutes())}${dos(d.getSeconds())}`};
 $('b-crear').onclick=async()=>{toma();const E=m=>{$('f-err').textContent=m};E('');
- const prov=limpio(b.prov);let num=limpio(b.num);
- if(!b.pag.length)return E('Falta la foto de la remisión.');if(!prov)return E('Falta el proveedor.');if(!num&&!b.sin)return E('Falta el número de remisión. Si nadie lo conoce, marque "Sin número".');
- if(!b.rec)return E('Falta la fecha de recibido.');if(b.rec>dia(Date.now()))return E('La fecha de recibido no puede ser posterior a hoy.');
- const L=await lista(),otra=L.find(r=>r.id!==b.corr&&r.obra===cfg.obra&&r.prov===prov&&r.num===num&&!b.sin),cl=prov+num;
+ const prov=limpio(b.prov),num=limpio(b.num);
+ if(!b.pag.length)return E('Falta la foto de la remisión.');if(b.rec>dia(Date.now()))return E('La fecha de recibido no puede ser posterior a hoy.');
+ const L=await lista(),otra=prov&&num&&L.find(r=>r.id!==b.corr&&r.obra===cfg.obra&&r.prov===prov&&r.num===num),cl=prov+num;
  if(otra&&avisoDup!==cl){avisoDup=cl;return E('Esta remisión ya se hizo en este teléfono el '+fecha(otra.t)+'. Si está seguro, toque Crear PDF otra vez.')}
  avisoDup='';espera(1);await new Promise(r=>setTimeout(r,50));
  try{const ant=b.corr?await leer(b.corr):null;
-  if(b.sin){if(ant&&ant.sin)num=ant.num;else{const c=((await leer('sn'))||0)+1;await poner('sn',c);num='SN-'+String(c).padStart(4,'0')}}
-  const ubi=b.ubi?await donde():'No autorizada',nc=ant?(ant.nc||0)+1:0;
-  const r={id:b.corr||'r'+Date.now()+Math.random().toString(36).slice(2,6),obra:ant?ant.obra:cfg.obra,quien:ant?ant.quien:cfg.nom,prov,num,rec:b.rec,nolee:b.nolee,sin:b.sin,ent:b.ent,oc:b.oc,obs:b.obs,ubi,ubiSi:b.ubi,nuevo:!PROV[cfg.obra].includes(prov),t:b.t,tel:TEL+(b.gal?' (foto guardada)':''),gal:b.gal,nc,pag:b.pag,comp:0};
-  r.nom=`${r.obra} ${prov} ${num}${nc?' C'+nc:''}.pdf`;const P=pdf(r);r.blob=P;
-  await poner(r.id,r);const u=(await leer('uso'))||{};u[prov]=(u[prov]||0)+1;await poner('uso',u);if(!b.corr)await quitar('borrador');b=null;await mostrar(r)
+  const ubi=b.ubi?await donde():'',nc=ant?(ant.nc||0)+1:0;
+  const r={id:b.corr||'r'+Date.now()+Math.random().toString(36).slice(2,6),obra:ant?ant.obra:cfg.obra,quien:ant?ant.quien:cfg.nom,prov,num,nums:b.nums||[],rec:b.rec,ent:b.ent,oc:b.oc,fir:b.fir,obs:b.obs,ubi,ubiSi:b.ubi,nuevo:!!prov&&!PROV[cfg.obra].includes(prov),t:b.t,tel:TEL+(b.gal?' (foto guardada)':''),gal:b.gal,nc,pag:b.pag,comp:0};
+  r.nom=[r.obra,prov,num||sello(r.t),nc?'C'+nc:''].filter(Boolean).join(' ')+'.pdf';const P=pdf(r);r.blob=P;
+  await poner(r.id,r);if(prov){const u=(await leer('uso'))||{};u[prov]=(u[prov]||0)+1;await poner('uso',u)}if(!b.corr){cfg={...cfg,fir:b.fir||cfg.fir,ubi:b.ubi};await poner('cfg',cfg)}if(!b.corr)await quitar('borrador');b=null;await mostrar(r)
  }catch(x){console.error(x);E('No se pudo crear el PDF. Puede faltar espacio en el teléfono. Los datos siguen en el borrador.')}espera(0)};
 
-/* PDF tamaño carta con sello debajo de la foto */
-function pdf(r){const d=new jspdf.jsPDF({unit:'pt',format:'letter',compress:true});d.setProperties({title:r.nom,author:r.quien,creator:'App de remisiones '+VER});
- const A=[31,63,143],G=[95,95,95],K=[26,26,26],tx=(s,x,y,z,n,c,o)=>{d.setFont('helvetica',n?'bold':'normal');d.setFontSize(z);d.setTextColor(...c);d.text(String(s),x,y,o)};
- const cabe=(s,w,z)=>{d.setFont('helvetica','bold');s=String(s);while(z>6.5){d.setFontSize(z);if(d.getTextWidth(s)<=w)break;z-=.5}return z};
- r.pag.forEach((p,i)=>{if(i)d.addPage();const hm=i?700:612,k=Math.min(540/p.w,hm/p.h),w=p.w*k,h=p.h*k,x=(612-w)/2;d.addImage(p.url,'JPEG',x,18,w,h);d.setDrawColor(187);d.setLineWidth(.5);d.rect(x,18,w,h);
-  if(!i){const X=36,Y=642,W=540,H=122;d.setDrawColor(...A);d.setLineWidth(2);d.roundedRect(X,Y,W,H,7,7);d.setLineWidth(.7);d.roundedRect(X+4,Y+4,W-8,H-8,5,5);d.line(X+142,Y+4,X+142,Y+H-4);
-   const c={align:'center'},cx=X+73;tx('REGISTRADO',cx,Y+34,18,1,A,c);const o='OBRA '+OBRAS[r.obra].toUpperCase();tx(o,cx,Y+51,cabe(o,126,12),1,A,c);tx(fecha(r.t),cx,Y+74,11,1,A,c);tx(r.nc?'CORRECCIÓN '+r.nc+' - VERSIÓN BETA':'VERSIÓN BETA',cx,Y+94,7.5,1,A,c);
-   const f=(x,y,w,l,v,z=10.5)=>{v=v||'-';tx(l,x,y,7.5,0,G);tx(v,x,y+11.5,cabe(v,w,z),1,K)},a=X+154,b=X+286,e=X+420;
-   f(a,Y+18,126,'Proveedor',r.prov+(r.nuevo?' (nuevo)':''));f(b,Y+18,128,'Remisión',r.sin?r.num+' (sin número)':r.num+(r.nolee?' (ingresado manual)':''));f(e,Y+18,112,'Entrada',r.ent);
-   f(a,Y+44,126,'Orden de compra',r.oc);f(b,Y+44,128,'Registró',r.quien);f(e,Y+44,112,'Obra',r.obra+' - '+OBRAS[r.obra]);
-   f(a,Y+70,126,'Teléfono',r.tel,9);const xy=(r.ubi.match(/^(-?\d+\.\d+), (-?\d+\.\d+)/)||[]).slice(1);f(b,Y+70,128,xy.length?'Ubicación (toque para ver el mapa)':'Ubicación',r.ubi,9);if(xy.length){d.setDrawColor(...A);d.setLineWidth(.6);d.line(b,Y+83.5,b+Math.min(128,d.getTextWidth(r.ubi)),Y+83.5);d.link(b,Y+62,128,24,{url:'https://www.google.com/maps?q='+xy.join(',')})}f(e,Y+70,112,'Fecha de recibido',corta(r.rec||dia(r.t)));
-   tx('Observaciones',a,Y+96,7.5,0,G);d.setFont('helvetica','bold');d.setFontSize(8);const O=d.splitTextToSize(r.obs||'-',316);tx(O[0],a+54,Y+96,8,1,K);if(O[1])tx(O[1],a+54,Y+106,8,1,K);if(O[2])tx(O[2],a+54,Y+115,8,1,K)}
-  tx('Archivo: '+r.nom,36,778,6.5,0,G);tx(r.pag.length>1?`Hoja ${i+1} de ${r.pag.length}`:'',306,778,6.5,0,G,{align:'center'});tx('App elaborada por: Camilo Plata',576,778,6.5,0,G,{align:'right'})});
+/* PDF tamaño carta: hoja limpia. Los datos van ocultos en las propiedades del archivo (Keywords) y los lee el control */
+const oculto=r=>'REMISION-APP:'+btoa(unescape(encodeURIComponent(JSON.stringify({v:VER,obra:r.obra,prov:r.prov,num:r.num,leidos:r.nums.map(n=>n.v),rec:corta(r.rec||''),ent:r.ent,oc:r.oc,firmo:r.fir,obs:r.obs,registro:r.quien,fregistro:fecha(r.t).replace(/ +/,' '),tel:r.tel,ubi:r.ubi,nuevo:r.nuevo,corr:r.nc,archivo:r.nom}))));
+function pdf(r){const O=p=>p.w>p.h?'landscape':'portrait',d=new jspdf.jsPDF({unit:'pt',format:'letter',orientation:O(r.pag[0]),compress:true});d.setProperties({title:r.nom,author:'Camilo Plata',creator:'App de remisiones '+VER,keywords:oculto(r)});
+ r.pag.forEach((p,i)=>{if(i)d.addPage('letter',O(p));const[A,B]=p.w>p.h?[792,612]:[612,792],k=Math.min((A-36)/p.w,(B-48)/p.h),w=p.w*k,h=p.h*k;d.addImage(p.url,'JPEG',(A-w)/2,18,w,h);
+  d.setFont('helvetica','normal');d.setFontSize(6);d.setTextColor(140);d.text(r.pag.length>1?`Hoja ${i+1} de ${r.pag.length}`:'',18,B-12);d.text('App elaborada por: Camilo Plata',A-18,B-12,{align:'right'})});
  return d.output('blob')}
-
-/* Vista previa: dibuja lo mismo que el sello */
-async function previa(r){const c=$('prev'),k=1.6,v=document.createElement('canvas');v.width=612*k;v.height=792*k;const x=v.getContext('2d');x.scale(k,k);x.fillStyle='#fff';x.fillRect(0,0,612,792);const p=r.pag[0],i=new Image();i.src=p.url;await i.decode();const s=Math.min(540/p.w,612/p.h),w=p.w*s,h=p.h*s;x.drawImage(i,(612-w)/2,18,w,h);
- x.strokeStyle=x.fillStyle='#1f3f8f';x.lineWidth=2;x.strokeRect(36,642,540,122);x.lineWidth=.7;x.strokeRect(40,646,532,114);x.beginPath();x.moveTo(178,646);x.lineTo(178,760);x.stroke();x.textAlign='center';const T=(t,X,Y,z,m)=>{x.font=`700 ${z}px Arial`;x.fillText(t,X,Y,m)};T('REGISTRADO',109,676,18);T('OBRA '+OBRAS[r.obra].toUpperCase(),109,693,12,126);T(fecha(r.t),109,716,11);T(r.nc?'CORRECCIÓN '+r.nc+' - VERSIÓN BETA':'VERSIÓN BETA',109,736,7.5);
- x.textAlign='left';const f=(X,Y,m,l,t)=>{x.fillStyle='#5f5f5f';x.font='7.5px Arial';x.fillText(l,X,Y);x.fillStyle='#1a1a1a';T(t||'-',X,Y+11.5,10.5,m)};
- f(190,660,126,'Proveedor',r.prov+(r.nuevo?' (nuevo)':''));f(322,660,128,'Remisión',r.sin?r.num+' (sin número)':r.num+(r.nolee?' (ingresado manual)':''));f(456,660,112,'Entrada',r.ent);f(190,686,126,'Orden de compra',r.oc);f(322,686,128,'Registró',r.quien);f(456,686,112,'Obra',r.obra+' - '+OBRAS[r.obra]);f(190,712,126,'Teléfono',r.tel);f(322,712,128,/^-?\d/.test(r.ubi)?'Ubicación (toque para ver el mapa)':'Ubicación',r.ubi);f(456,712,112,'Fecha de recibido',corta(r.rec||dia(r.t)));f(190,738,378,'Observaciones',r.obs);c.src=v.toDataURL('image/jpeg',.85)}
+async function previa(r){const v=document.createElement('canvas'),k=1.6,x=v.getContext('2d'),p=r.pag[0],i=new Image(),[A,B]=p.w>p.h?[792,612]:[612,792];v.width=A*k;v.height=B*k;i.src=p.url;await i.decode();x.scale(k,k);x.fillStyle='#fff';x.fillRect(0,0,A,B);const s=Math.min((A-36)/p.w,(B-48)/p.h),w=p.w*s,h=p.h*s;x.drawImage(i,(A-w)/2,18,w,h);x.fillStyle='#8c8c8c';x.font='6px Arial';x.textAlign='right';x.fillText('App elaborada por: Camilo Plata',A-18,B-12);$('prev').src=v.toDataURL('image/jpeg',.85);
+ $('s-dat').innerHTML=[['Orden de compra',r.oc],['Entrada',r.ent],['Firma',r.fir],['Proveedor',r.prov],['Remisión',r.num],['Recibido',corta(r.rec||'')],['Ubicación',r.ubi]].map(([a,z])=>`<div><small>${a}</small> <b>${esc(z||'Sin dato')}</b></div>`).join('')}
 
 /* Resultado y envío */
 $('b-ayu').onclick=()=>{$('s-ayu').hidden=!$('s-ayu').hidden};$('b-teams').onclick=()=>{location.href='msteams://'};
@@ -273,8 +263,8 @@ $('b-comp').onclick=async()=>{$('s-msg').textContent='';try{await navigator.shar
 const lista_ok=async()=>{act.comp=Date.now();await poner(act.id,act);inicio()};
 $('b-si').onclick=$('b-marcar').onclick=lista_ok;$('b-no').onclick=()=>{$('s-preg').hidden=true;$('s-msg').textContent='Sigue en Pendientes. Puede compartirla de nuevo.'};
 $('b-guardar').onclick=async()=>{try{if(dl)await dl.save({filename:act.nom,data:act.blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(act.blob);a.download=act.nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}$('s-msg').textContent='Busque el PDF en Archivos o Descargas de su teléfono.'}catch{$('s-msg').textContent='No se guardó el PDF. Intente de nuevo.'}};
-$('b-copiar').onclick=async()=>{const m=`Remisión ${act.prov} ${act.num}${act.ent?' - Ent '+act.ent:''}`;try{await navigator.clipboard.writeText(m);$('s-msg').textContent='Mensaje copiado: '+m}catch{$('s-msg').textContent='Copie este mensaje: '+m}};
-$('b-corr').onclick=async()=>{const r=act;b={gal:r.gal,nums:[],pag:r.pag,t:r.t,prov:r.prov,num:r.sin?'':r.num,rec:r.rec||dia(r.t),nolee:r.nolee,sin:r.sin,ent:r.ent,oc:r.oc,obs:r.obs,ubi:r.ubiSi,corr:r.id};pinta()};
+$('b-copiar').onclick=async()=>{const m=['Remisión',act.prov,act.num,act.oc&&'OC '+act.oc,act.ent&&'EA '+act.ent].filter(Boolean).join(' ');try{await navigator.clipboard.writeText(m);$('s-msg').textContent='Mensaje copiado: '+m}catch{$('s-msg').textContent='Copie este mensaje: '+m}};
+$('b-corr').onclick=async()=>{const r=act;b={gal:r.gal,nums:r.nums||[],pag:r.pag,t:r.t,prov:r.prov,num:r.num,rec:r.rec||dia(r.t),ent:r.ent,oc:r.oc,fir:r.fir||'',obs:r.obs,ubi:r.ubiSi,corr:r.id};pinta()};
 $('b-ini').onclick=inicio;
 
 /* Primer uso */

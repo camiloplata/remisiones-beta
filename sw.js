@@ -1,5 +1,5 @@
 // Guarda la app en el teléfono para abrirla sin internet. Suba el número al publicar cambios.
-const V='remisiones-0.4.0',F=['./','index.html','jspdf.umd.min.js','tesseract.min.js','manifest.json','icon-192.png','icon-512.png'],
+const V='remisiones-0.5.0',F=['./','index.html','jspdf.umd.min.js','tesseract.min.js','manifest.json','icon-192.png','icon-512.png'],
  L=['worker.min.js','tesseract-core-simd-lstm.js','tesseract-core-simd-lstm.wasm','spa.traineddata.gz'];
 const R=f=>new Request(f,{cache:'reload'});
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(async c=>{await c.addAll(F.map(R));await c.addAll(L.map(R)).catch(()=>{})}).then(()=>self.skipWaiting())));
